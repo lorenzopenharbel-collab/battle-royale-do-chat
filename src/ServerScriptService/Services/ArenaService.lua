@@ -8,6 +8,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local ShieldService = require(ServerScriptService:WaitForChild("Services"):WaitForChild("ShieldService"))
 local StormService = require(ServerScriptService:WaitForChild("Services"):WaitForChild("StormService"))
+local ResourceService = require(ServerScriptService:WaitForChild("Services"):WaitForChild("ResourceService"))
 
 local ArenaService = {}
 ArenaService.__index = ArenaService
@@ -37,6 +38,7 @@ function ArenaService.new(statusRemote: RemoteEvent)
   self.activeMatches = {}
   self.nextArenaSlot = 0
   self.stormService = StormService.new()
+  self.resourceService = ResourceService.new()
   self:CreateLobby()
   return self
 end
@@ -90,6 +92,9 @@ function ArenaService:ReturnToLobby(player: Player)
   player:SetAttribute("MatchMode", nil)
   player:SetAttribute("MatchId", nil)
   player:SetAttribute("Shield", 0)
+  player:SetAttribute("Wood", 0)
+  player:SetAttribute("Stone", 0)
+  player:SetAttribute("Metal", 0)
   player:SetAttribute("QueueMode", nil)
   if player.Character then
     player.Character:PivotTo(CFrame.new(LOBBY_POSITION))
@@ -139,6 +144,8 @@ function ArenaService:StartMatch(playersInMatch: {Player}, mode: string)
       player:SetAttribute("MatchId", matchId)
       ShieldService.Initialize(player)
       player:SetAttribute("Wood", if mode == GameConfig.MODES.BUILD then GameConfig.BUILDING.STARTING_WOOD else 0)
+      player:SetAttribute("Stone", 0)
+      player:SetAttribute("Metal", 0)
 
       if not player.Character then player:LoadCharacter() end
       local character = player.Character or player.CharacterAdded:Wait()
@@ -164,6 +171,7 @@ function ArenaService:StartMatch(playersInMatch: {Player}, mode: string)
   end
 
   self.stormService:Start(matchId, match.participants, center, arena)
+  self.resourceService:Start(matchId, arena, center)
 
   task.spawn(function()
     local endAt = os.clock() + MATCH_DURATION
