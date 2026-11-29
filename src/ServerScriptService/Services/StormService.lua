@@ -7,10 +7,10 @@ local StormService = {}
 StormService.__index = StormService
 
 local PHASES = {
-  {wait = 45, shrink = 35, radius = 145, damage = 2},
-  {wait = 25, shrink = 30, radius = 95, damage = 4},
-  {wait = 18, shrink = 25, radius = 55, damage = 6},
-  {wait = 12, shrink = 20, radius = 25, damage = 8},
+  {wait = 45, shrink = 35, radius = 95, damage = 2},
+  {wait = 25, shrink = 30, radius = 55, damage = 4},
+  {wait = 18, shrink = 25, radius = 25, damage = 6},
+  {wait = 12, shrink = 20, radius = 8, damage = 8},
 }
 
 function StormService.new()
@@ -38,16 +38,16 @@ end
 
 function StormService:Start(matchId: string, participants: {[Player]: boolean}, center: Vector3, arena: Model)
   self:Stop(matchId)
-  local state = {active = true, center = center, radius = PHASES[1].radius}
+  local state = {active = true, center = center, radius = 145}
   self.running[matchId] = state
   local visual = self:CreateVisual(matchId, center, state.radius, arena)
 
+  -- A zona encolhe em fases; o dano roda em paralelo e continua entre as fases.
   task.spawn(function()
     for _, phase in ipairs(PHASES) do
       if not state.active then break end
       task.wait(phase.wait)
       if not state.active then break end
-
       local startRadius = state.radius
       local startedAt = os.clock()
       while state.active and os.clock() - startedAt < phase.shrink do
@@ -56,25 +56,38 @@ function StormService:Start(matchId: string, participants: {[Player]: boolean}, 
         visual.Size = Vector3.new(2, state.radius * 2, state.radius * 2)
         task.wait(0.25)
       end
-      state.radius = phase.radius
-      visual.Size = Vector3.new(2, state.radius * 2, state.radius * 2)
+      if state.active then
+        state.radius = phase.radius
+        visual.Size = Vector3.new(2, state.radius * 2, state.radius * 2)
+      end
+    end
+  end)
 
-      while state.active do
-        for player in pairs(participants) do
-          if player.Parent == Players and player:GetAttribute("MatchId") == matchId then
-            local character = player.Character
-            local root = character and character:FindFirstChild("HumanoidRootPart")
-            local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-            if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then
-              local offset = Vector3.new(root.Position.X - center.X, 0, root.Position.Z - center.Z)
-              if offset.Magnitude > state.radius then
-                ShieldService.ApplyDamage(player, phase.damage)
-              end
+  task.spawn(function()
+    local damagePerSecond = 2
+    local phaseIndex = 1
+    local nextPhaseAt = os.clock() + PHASES[1].wait + PHASES[1].shrink
+    while state.active do
+      if phaseIndex < #PHASES and os.clock() >= nextPhaseAt then
+        phaseIndex += 1
+        damagePerSecond = PHASES[phaseIndex].damage
+        nextPhaseAt = os.clock() + PHASES[phaseIndex].wait + PHASES[phaseIndex].shrink
+      end
+
+      for player in pairs(participants) do
+        if player.Parent == Players and player:GetAttribute("MatchId") == matchId then
+          local character = player.Character
+          local root = character and character:FindFirstChild("HumanoidRootPart")
+          local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+          if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then
+            local offset = Vector3.new(root.Position.X - center.X, 0, root.Position.Z - center.Z)
+            if offset.Magnitude > state.radius then
+              ShieldService.ApplyDamage(player, damagePerSecond)
             end
           end
         end
-        task.wait(1)
       end
+      task.wait(1)
     end
   end)
 end
