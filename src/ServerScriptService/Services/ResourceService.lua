@@ -65,7 +65,7 @@ function ResourceService:Start(matchId: string, arena: Model, center: Vector3)
     for _ = 1, definition.count do
       local angle = random:NextNumber(0, math.pi * 2)
       local radius = random:NextNumber(55, 185)
-      local position = center + Vector3.new(math.cos(angle) * radius, -9, math.sin(angle) * radius)
+      local position = center + Vector3.new(math.cos(angle) * radius, 9, math.sin(angle) * radius)
       makeNode(folder, matchId, kind, definition, position)
     end
   end
