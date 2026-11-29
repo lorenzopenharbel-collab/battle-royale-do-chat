@@ -1,13 +1,13 @@
 --!strict
--- Matchmaking local por servidor. Próxima etapa: MemoryStoreService + TeleportService
--- para reunir jogadores de servidores diferentes em partidas dedicadas.
-
+-- Matchmaking local por servidor. A próxima expansão usará MemoryStoreService
+-- e TeleportService para formar partidas entre servidores.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local MatchService = require(ServerScriptService:WaitForChild("Services"):WaitForChild("MatchService"))
+local ArenaService = require(ServerScriptService:WaitForChild("Services"):WaitForChild("ArenaService"))
 
 type ModeSession = {
   countdownEndsAt: number?,
@@ -26,8 +26,8 @@ function MatchmakingService.new()
   local self = setmetatable({}, MatchmakingService)
   self.matchService = MatchService.new()
   self.sessions = {
-    [GameConfig.MODES.BUILD] = { countdownEndsAt = nil, starting = false },
-    [GameConfig.MODES.ZERO_BUILD] = { countdownEndsAt = nil, starting = false },
+    [GameConfig.MODES.BUILD] = {countdownEndsAt = nil, starting = false},
+    [GameConfig.MODES.ZERO_BUILD] = {countdownEndsAt = nil, starting = false},
   } :: {[string]: ModeSession}
 
   local remotes = ReplicatedStorage:FindFirstChild("Remotes")
@@ -37,28 +37,28 @@ function MatchmakingService.new()
     remotes.Parent = ReplicatedStorage
   end
 
-  local request = remotes:FindFirstChild("QueueRequest") :: RemoteEvent?
-  if not request then
-    request = Instance.new("RemoteEvent")
-    request.Name = "QueueRequest"
-    request.Parent = remotes
+  local function getRemote(name: string): RemoteEvent
+    local remote = remotes:FindFirstChild(name)
+    if not remote then
+      remote = Instance.new("RemoteEvent")
+      remote.Name = name
+      remote.Parent = remotes
+    end
+    return remote :: RemoteEvent
   end
 
-  local status = remotes:FindFirstChild("MatchStatus") :: RemoteEvent?
-  if not status then
-    status = Instance.new("RemoteEvent")
-    status.Name = "MatchStatus"
-    status.Parent = remotes
-  end
+  self.requestRemote = getRemote("QueueRequest")
+  self.statusRemote = getRemote("MatchStatus")
+  self.arenaService = ArenaService.new(self.statusRemote)
 
-  self.statusRemote = status
-  request.OnServerEvent:Connect(function(player: Player, action: any, mode: any)
+  self.requestRemote.OnServerEvent:Connect(function(player: Player, action: any, mode: any)
     self:HandleRequest(player, action, mode)
   end)
 
   Players.PlayerRemoving:Connect(function(player)
     self.matchService:Remove(player)
-    self:BroadcastAll("Um jogador saiu da fila.")
+    self.arenaService:OnPlayerRemoving(player)
+    self:BroadcastAll("Um jogador saiu.")
   end)
 
   task.spawn(function()
@@ -92,6 +92,7 @@ function MatchmakingService:HandleRequest(player: Player, action: any, mode: any
     self.matchService:Remove(player)
     player:SetAttribute("QueueMode", nil)
     self:SendStatus(player, "Você saiu da fila.")
+    self:BroadcastAll()
     return
   end
 
@@ -120,7 +121,6 @@ end
 function MatchmakingService:RunLoop()
   while true do
     task.wait(1)
-
     for mode, session in pairs(self.sessions) do
       local count = self.matchService:GetQueueCount(mode)
 
@@ -151,31 +151,24 @@ function MatchmakingService:RunLoop()
           local group = self.matchService:TakeReadyGroup(mode)
           for _, player in ipairs(group) do
             player:SetAttribute("QueueMode", nil)
-            player:SetAttribute("MatchActive", true)
-            player:SetAttribute("MatchMode", mode)
             self.statusRemote:FireClient(player, {
               queued = false,
               mode = mode,
               count = #group,
               maxPlayers = GameConfig.MAX_PLAYERS,
               state = "Starting",
-              message = "Partida encontrada! Preparando a arena...",
+              message = "Preparando a arena...",
             })
           end
 
-          -- Placeholder seguro: ainda não há mapa/teleporte de arena.
-          -- Não marcamos MatchActive como jogável até a arena estar implementada.
-          for _, player in ipairs(group) do
-            player:SetAttribute("MatchActive", false)
-            player:SetAttribute("MatchMode", nil)
-          end
+          task.spawn(function()
+            self.arenaService:StartMatch(group, mode)
+            session.starting = false
+          end)
 
           session.countdownEndsAt = nil
-          session.starting = false
-          self:BroadcastAll("Fila pronta. Arena ainda em desenvolvimento.")
+          self:BroadcastAll()
         end
-      else
-        self:BroadcastAll()
       end
     end
   end
