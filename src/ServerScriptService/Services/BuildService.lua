@@ -25,6 +25,16 @@ function BuildService.new()
     remote.Parent = remotes
   end
   self.remote = remote
+  local actionRemote = remotes:FindFirstChild("BuildActionRequest") :: RemoteEvent?
+  if not actionRemote then
+    actionRemote = Instance.new("RemoteEvent")
+    actionRemote.Name = "BuildActionRequest"
+    actionRemote.Parent = remotes
+  end
+  self.actionRemote = actionRemote
+  actionRemote.OnServerEvent:Connect(function(player, action, target)
+    self:HandleAction(player, action, target)
+  end)
   remote.OnServerEvent:Connect(function(player, pieceType, requestedPosition, rotationSteps)
     self:Place(player, pieceType, requestedPosition, rotationSteps)
   end)
@@ -36,6 +46,29 @@ function BuildService.new()
 end
 function BuildService:Send(player: Player, message: string)
   self.remote:FireClient(player, "Status", message, player:GetAttribute("Wood") or 0)
+end
+function BuildService:HandleAction(player: Player, action: any, target: any)
+  if player:GetAttribute("MatchActive") ~= true or player:GetAttribute("MatchMode") ~= "Build" then return end
+  if (action ~= "Rotate" and action ~= "Destroy") or typeof(target) ~= "Instance" or not target:IsA("BasePart") then return end
+  local matchId = player:GetAttribute("MatchId")
+  if typeof(matchId) ~= "string" or target:GetAttribute("MatchId") ~= matchId then return end
+  local arena = Workspace:FindFirstChild("Arena_" .. matchId)
+  if not arena or not target:IsDescendantOf(arena) or not string.match(target.Name, "^Build_") then return end
+  if target:GetAttribute("OwnerUserId") ~= player.UserId then
+    self:Send(player, "Você só pode editar ou destruir suas próprias construções.")
+    return
+  end
+  local character = player.Character
+  local root = character and character:FindFirstChild("HumanoidRootPart")
+  if not root or not root:IsA("BasePart") or (target.Position - root.Position).Magnitude > 30 then return end
+  if action == "Rotate" then
+    target.CFrame = target.CFrame * CFrame.Angles(0, math.rad(90), 0)
+    self:Send(player, "Construção girada.")
+  else
+    target:Destroy()
+    self.counts[player] = math.max(0, (self.counts[player] or 1) - 1)
+    self:Send(player, "Construção destruída.")
+  end
 end
 function BuildService:Place(player: Player, pieceType: any, requestedPosition: any, rotationSteps: any)
   if player:GetAttribute("MatchActive") ~= true or player:GetAttribute("MatchMode") ~= "Build" then
@@ -80,6 +113,7 @@ function BuildService:Place(player: Player, pieceType: any, requestedPosition: a
   part.TopSurface = Enum.SurfaceType.Smooth
   part.BottomSurface = Enum.SurfaceType.Smooth
   part:SetAttribute("OwnerUserId", player.UserId)
+  part:SetAttribute("MatchId", matchId)
   part.Parent = arena
   player:SetAttribute("Wood", wood - COST)
   self.counts[player] = count + 1
