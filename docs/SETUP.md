@@ -5,23 +5,28 @@
 3. Na pasta do projeto, execute `rojo serve`.
 4. No Roblox Studio, conecte a extensão Rojo ao servidor local.
 5. Sincronize usando `default.project.json`.
-6. Use **Test > Start** com pelo menos dois jogadores para testar as filas.
+6. Use **Test > Start** com pelo menos dois jogadores para testar as filas e a arena.
 
-## O que já funciona no código
+## Implementado no protótipo
 - Configuração compartilhada com limite de 50 jogadores.
-- Duas filas independentes: Construção e Zero Construção.
-- Interface inicial com botões para entrar e sair da fila.
-- Validação de modo e de jogador no servidor.
-- Contagem regressiva local quando há pelo menos dois jogadores na fila.
+- Filas independentes para Construção e Zero Construção.
+- Interface de lobby para entrar e sair das filas.
+- Contagem regressiva de 20 segundos.
+- Serviço de arena que gera uma ilha original simples por partida.
+- Pontos de surgimento distribuídos ao redor da ilha.
+- Teleporte dos participantes para a arena.
+- Eliminação detectada pela morte do personagem e encerramento quando resta um jogador.
+- Retorno dos participantes ao lobby ao final.
 
 ## Limitações atuais
-- O matchmaking ainda funciona apenas dentro do mesmo servidor Roblox.
-- Ao terminar a contagem, o sistema informa que a fila está pronta; a arena ainda não foi criada e ninguém é teleportado.
-- Ainda faltam mapa, spawn, armas, inventário, tempestade, construção, salvamento, loja e sistemas de progressão.
-- Antes de publicar, implementar e testar validações remotas, teleporte entre servidores e proteção contra exploração.
+- Matchmaking apenas dentro do mesmo servidor Roblox; ainda não usa MemoryStoreService/TeleportService.
+- A arena é gerada por blocos e é apenas um mapa-base de teste.
+- Ainda faltam armas, inventário, dano de combate, tempestade, construção real, salvamento, loja e progressão.
+- O protótipo precisa ser testado no Roblox Studio com vários clientes antes de qualquer publicação.
+- O sistema de combate e as regras de vitória ainda precisam de testes adicionais.
 
 ## Estrutura
 - `src/ReplicatedStorage/Shared`: configurações compartilhadas.
-- `src/ReplicatedStorage/Remotes`: documentação dos eventos remotos criados pelo servidor.
+- `src/ReplicatedStorage/Remotes`: pasta reservada para eventos remotos.
 - `src/ServerScriptService/Services`: serviços de lógica autoritativa.
 - `src/StarterPlayer/StarterPlayerScripts`: interface e controladores do cliente.
