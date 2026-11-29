@@ -17,6 +17,7 @@ function BuildService.new()
   local self = setmetatable({}, BuildService)
   self.lastBuild = {}
   self.counts = {}
+  self.countMatch = {}
   local remotes = ReplicatedStorage:WaitForChild("Remotes")
   local remote = remotes:FindFirstChild("BuildRequest") :: RemoteEvent?
   if not remote then
@@ -41,6 +42,7 @@ function BuildService.new()
   Players.PlayerRemoving:Connect(function(player)
     self.lastBuild[player] = nil
     self.counts[player] = nil
+    self.countMatch[player] = nil
   end)
   return self
 end
@@ -96,6 +98,10 @@ function BuildService:Place(player: Player, pieceType: any, requestedPosition: a
   if math.sqrt(dx * dx + dz * dz) > 205 or requestedPosition.Y < center.Y - 8 or requestedPosition.Y > center.Y + 100 then
     self:Send(player, "Não é possível construir fora da ilha.")
     return
+  end
+  if self.countMatch[player] ~= matchId then
+    self.countMatch[player] = matchId
+    self.counts[player] = 0
   end
   local count = self.counts[player] or 0
   if count >= MAX_STRUCTURES_PER_PLAYER then self:Send(player, "Limite de estruturas atingido."); return end
