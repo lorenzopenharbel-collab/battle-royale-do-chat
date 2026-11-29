@@ -17,18 +17,18 @@
 - Tempestade com quatro fases, zona segura que diminui e dano fora dela.
 - HUD com munição, vida e escudo.
 - Construção no modo Construção: parede, piso e rampa, grade de 8 studs e rotação.
-- Cada jogador começa com 500 de madeira; cada peça custa 10; limite de 60 peças por jogador.
+- Cada jogador começa com 500 de madeira; cada peça custa 10; limite de 60 peças por jogador.\n- Recursos coletáveis pelo mapa: árvores (25 madeira), rochas (20 pedra) e sucata (15 metal), usando E no prompt.
 - O servidor valida modo, distância, área da ilha, recursos, limite e intervalo entre construções.
 
 ## Controles
 - Clique esquerdo: disparar.
 - R: recarregar.
-- No modo Construção: 1 parede, 2 piso, 3 rampa, Q girar e F construir.
+- No modo Construção: 1 parede, 2 piso, 3 rampa, Q girar peça nova, F construir, G girar construção própria apontada e X destruir construção própria apontada.\n- E perto de árvores, rochas ou sucata: coletar material.
 - Mire no local desejado pelo centro da tela.
 
 ## Limitações atuais
 - Matchmaking apenas dentro do mesmo servidor Roblox; ainda não usa MemoryStoreService/TeleportService.
-- Construção é um primeiro protótipo: sem edição, reparo, demolição manual, prévia fantasma ou coleta de materiais no mapa.
+- Construção ainda não tem prévia fantasma, reparo ou seleção visual de peças.
 - A tempestade e o balanceamento precisam de testes com vários clientes.
 - O rifle não tem modelo 3D, animações, som ou efeitos.
 - Ainda faltam inventário completo, salvamento, loja e progressão.
