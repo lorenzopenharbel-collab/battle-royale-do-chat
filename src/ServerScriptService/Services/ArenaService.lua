@@ -138,6 +138,7 @@ function ArenaService:StartMatch(playersInMatch: {Player}, mode: string)
       player:SetAttribute("MatchMode", mode)
       player:SetAttribute("MatchId", matchId)
       ShieldService.Initialize(player)
+      player:SetAttribute("Wood", if mode == GameConfig.MODES.BUILD then GameConfig.BUILDING.STARTING_WOOD else 0)
 
       if not player.Character then player:LoadCharacter() end
       local character = player.Character or player.CharacterAdded:Wait()
