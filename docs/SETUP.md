@@ -5,17 +5,19 @@
 3. Na pasta do projeto, execute `rojo serve`.
 4. No Roblox Studio, conecte a extensão Rojo ao servidor local.
 5. Sincronize usando `default.project.json`.
-6. Use **Test > Start** com pelo menos dois jogadores para testar filas, arena e combate.
+6. Use **Test > Start** com pelo menos dois jogadores para testar filas, arena, combate e tempestade.
 
 ## Implementado no protótipo
 - Limite de 50 jogadores e filas independentes para Construção e Zero Construção.
 - Interface de lobby, entrada/saída da fila e contagem regressiva.
-- Ilha original gerada por código, com 50 pontos de surgimento.
+- Ilha original gerada por código, com pontos de surgimento.
+- Partidas em arenas separadas espacialmente para evitar sobreposição entre modos.
 - Teleporte para arena, detecção de eliminação e encerramento da partida.
 - Rifle inicial com pente de 24 disparos e 144 de reserva.
 - Disparo por mira central, raycast no servidor e dano de 25 no corpo / 40 na cabeça.
-- Recarga com tecla R.
-- O servidor valida estado de partida, direção, cadência, munição e alvo.
+- Escudo de 100 pontos: absorve o dano antes da vida.
+- Tempestade com quatro fases, redução gradual da zona segura e dano crescente fora dela.
+- HUD com munição, vida e escudo.
 
 ## Controles de teste
 - Clique esquerdo: disparar.
@@ -24,9 +26,9 @@
 
 ## Limitações atuais
 - Matchmaking apenas dentro do mesmo servidor Roblox; ainda não usa MemoryStoreService/TeleportService.
+- A tempestade e a zona segura são um primeiro balanceamento e precisam de testes com vários clientes.
 - O rifle é um protótipo sem modelo 3D, animações, som ou efeitos.
-- O combate precisa de testes no Roblox Studio com vários clientes e ajustes de balanceamento.
-- Ainda faltam escudo, tempestade, construção funcional, inventário, salvamento, loja e progressão.
+- Ainda faltam construção funcional, inventário, salvamento, loja e progressão.
 - Não publique sem testar os sistemas e revisar segurança/anti-exploit.
 
 ## Estrutura
